@@ -9,7 +9,6 @@ env/
 venv/
 .venv/
 .ENV
-.env
 .venv.bak/
 pip-log.txt
 pip-delete-this-directory.txt
