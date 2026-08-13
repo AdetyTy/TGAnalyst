@@ -7,10 +7,15 @@ load_dotenv()
 
 AITUNNEL_TOKEN = os.getenv("AITUNNEL_TOKEN")
 
-client = OpenAI(api_key=AITUNNEL_TOKEN,
-                base_url="https://api.aitunnel.ru/v1/")
+client = None
+if AITUNNEL_TOKEN:
+    client = OpenAI(api_key=AITUNNEL_TOKEN,
+                    base_url="https://api.aitunnel.ru/v1/")
 
 def get_response(system_prompt, user_prompt):
+    if not client:
+        return None
+    
     try:
         response = client.chat.completions.create(
             model="gpt-4o-mini",
