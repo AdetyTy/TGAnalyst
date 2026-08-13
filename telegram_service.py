@@ -12,20 +12,17 @@ class TelegramService:
         
     def _get_proxy(self):
         if PROXY_HOST and PROXY_PORT and PROXY_SECRET:
-            from telethon.network.connection.tcpmtproxy import ConnectionTcpMTProxy
-            return {
-                'connection': ConnectionTcpMTProxy,
-                'proxy': (PROXY_HOST, int(PROXY_PORT), PROXY_SECRET)
-            }
-        return {}
+            # Формат для MTProto прокси: ('host', port, secret_hex)
+            return (PROXY_HOST, int(PROXY_PORT), PROXY_SECRET)
+        return None
     
     async def create_client(self, session_string=None):
         proxy_settings = self._get_proxy()
         
         if session_string:
-            self.client = TelegramClient(StringSession(session_string), TELEGRAM_API_ID, TELEGRAM_API_HASH, **proxy_settings)
+            self.client = TelegramClient(StringSession(session_string), TELEGRAM_API_ID, TELEGRAM_API_HASH, proxy=proxy_settings)
         else:
-            self.client = TelegramClient(StringSession(), TELEGRAM_API_ID, TELEGRAM_API_HASH, **proxy_settings)
+            self.client = TelegramClient(StringSession(), TELEGRAM_API_ID, TELEGRAM_API_HASH, proxy=proxy_settings)
         
         await self.client.connect()
         return self.client
