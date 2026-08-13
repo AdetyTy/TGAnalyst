@@ -1,6 +1,7 @@
 from openai import OpenAI
 from dotenv import load_dotenv
 import os
+import json
 
 load_dotenv()
 
@@ -27,6 +28,6 @@ def get_response(system_prompt, user_prompt):
         result = json.loads(json_string)
         
         return result
-            
+
     except Exception as e:
         return f"⚠️ Ошибка при обращении к OpenAI API: {e}"
