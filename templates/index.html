@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram News Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input[type="text"],
+        input[type="tel"],
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .channel-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .channel-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .channel-item:last-child {
+            border-bottom: none;
+        }
+        
+        .channel-item:hover {
+            background: #f5f5f5;
+        }
+        
+        .channel-item input[type="checkbox"] {
+            margin-right: 12px;
+            width: 20px;
+            height: 20px;
+        }
+        
+        .channel-info {
+            flex: 1;
+        }
+        
+        .channel-title {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .channel-subs {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #c00;
+        }
+        
+        .success-message {
+            background: #efe;
+            color: #060;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #060;
+        }
+        
+        .topic-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .topic-card:hover {
+            background: #f0f1f2;
+            transform: translateX(5px);
+        }
+        
+        .topic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .topic-name {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .topic-score {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .topic-posts {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .post-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .post-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .post-text {
+            color: #333;
+            line-height: 1.5;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .select-all-btn {
+            background: #f0f0f0;
+            color: #333;
+            padding: 8px 16px;
+            font-size: 14px;
+            width: auto;
+            margin-bottom: 10px;
+        }
+        
+        .hours-select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Telegram News Analyzer</h1>
+        
+        <!-- Step 1: Phone Input -->
+        <div id="step-phone" class="card">
+            <h2 style="margin-bottom: 20px;">Вход в Telegram</h2>
+            <div class="form-group">
+                <label for="phone">Номер телефона:</label>
+                <input type="tel" id="phone" placeholder="+7 999 123 45 67" value="+7">
+            </div>
+            <div id="phone-error"></div>
+            <button onclick="sendCode()" id="send-code-btn">Отправить код</button>
+        </div>
+        
+        <!-- Step 2: Code Verification -->
+        <div id="step-code" class="card hidden">
+            <h2 style="margin-bottom: 20px;">Подтверждение</h2>
+            <div class="form-group">
+                <label for="code">Код из Telegram:</label>
+                <input type="text" id="code" placeholder="12345" maxlength="5">
+            </div>
+            <div id="code-error"></div>
+            <button onclick="verifyCode()" id="verify-code-btn">Войти</button>
+        </div>
+        
+        <!-- Step 3: Channel Selection -->
+        <div id="step-channels" class="card hidden">
+            <h2 style="margin-bottom: 20px;">Выберите каналы для анализа</h2>
+            <button class="select-all-btn" onclick="toggleAllChannels()">Выбрать все / Снять все</button>
+            <div id="channels-container" class="channel-list">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Загрузка каналов...
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="hours">Период анализа:</label>
+                <select id="hours" class="hours-select">
+                    <option value="6">6 часов</option>
+                    <option value="12">12 часов</option>
+                    <option value="24" selected>24 часа</option>
+                    <option value="48">48 часов</option>
+                    <option value="72">72 часа</option>
+                    <option value="168">Неделя (7 дней)</option>
+                </select>
+            </div>
+            
+            <button onclick="analyze()" id="analyze-btn">Анализировать</button>
+        </div>
+        
+        <!-- Step 4: Results -->
+        <div id="step-results" class="card hidden">
+            <h2 style="margin-bottom: 20px;">Результаты анализа</h2>
+            <div id="results-container"></div>
+            <button onclick="location.reload()" style="margin-top: 20px;">Начать заново</button>
+        </div>
+    </div>
+
+    <script>
+        let currentPhone = '';
+        let selectedChannels = [];
+        
+        async function sendCode() {
+            const phone = document.getElementById('phone').value.trim();
+            const errorDiv = document.getElementById('phone-error');
+            const btn = document.getElementById('send-code-btn');
+            
+            if (!phone) {
+                errorDiv.innerHTML = '<div class="error-message">Введите номер телефона</div>';
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = 'Отправка...';
+            
+            try {
+                const response = await fetch('/api/send-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    currentPhone = phone;
+                    document.getElementById('step-phone').classList.add('hidden');
+                    document.getElementById('step-code').classList.remove('hidden');
+                } else {
+                    errorDiv.innerHTML = `<div class="error-message">${data.detail || 'Ошибка отправки кода'}</div>`;
+                }
+            } catch (e) {
+                errorDiv.innerHTML = `<div class="error-message">Ошибка: ${e.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Отправить код';
+            }
+        }
+        
+        async function verifyCode() {
+            const code = document.getElementById('code').value.trim();
+            const errorDiv = document.getElementById('code-error');
+            const btn = document.getElementById('verify-code-btn');
+            
+            if (!code) {
+                errorDiv.innerHTML = '<div class="error-message">Введите код</div>';
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = 'Проверка...';
+            
+            try {
+                const response = await fetch('/api/verify-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: currentPhone, code })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    document.getElementById('step-code').classList.add('hidden');
+                    document.getElementById('step-channels').classList.remove('hidden');
+                    loadChannels();
+                } else {
+                    errorDiv.innerHTML = `<div class="error-message">${data.detail || 'Неверный код'}</div>`;
+                }
+            } catch (e) {
+                errorDiv.innerHTML = `<div class="error-message">Ошибка: ${e.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Войти';
+            }
+        }
+        
+        async function loadChannels() {
+            const container = document.getElementById('channels-container');
+            
+            try {
+                const response = await fetch(`/api/channels?phone=${encodeURIComponent(currentPhone)}`);
+                const data = await response.json();
+                
+                if (response.ok && data.channels) {
+                    selectedChannels = [];
+                    
+                    if (data.channels.length === 0) {
+                        container.innerHTML = '<div class="loading">Нет доступных каналов</div>';
+                        return;
+                    }
+                    
+                    container.innerHTML = data.channels.map((channel, index) => `
+                        <div class="channel-item" onclick="toggleChannel(${index}, this)">
+                            <input type="checkbox" id="channel-${index}" value="${channel.id}" data-title="${channel.title}">
+                            <div class="channel-info">
+                                <div class="channel-title">${escapeHtml(channel.title)}</div>
+                                <div class="channel-subs">${channel.participants_count || 0} подписчиков</div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = `<div class="error-message">${data.detail || 'Ошибка загрузки каналов'}</div>`;
+                }
+            } catch (e) {
+                container.innerHTML = `<div class="error-message">Ошибка: ${e.message}</div>`;
+            }
+        }
+        
+        function toggleChannel(index, element) {
+            const checkbox = element.querySelector('input[type="checkbox"]');
+            checkbox.checked = !checkbox.checked;
+            
+            const channelId = checkbox.value;
+            const channelTitle = checkbox.dataset.title;
+            
+            if (checkbox.checked) {
+                selectedChannels.push({ id: channelId, title: channelTitle });
+            } else {
+                selectedChannels = selectedChannels.filter(c => c.id !== channelId);
+            }
+        }
+        
+        function toggleAllChannels() {
+            const checkboxes = document.querySelectorAll('#channels-container input[type="checkbox"]');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            
+            checkboxes.forEach((cb, index) => {
+                cb.checked = !allChecked;
+                toggleChannel(index, cb.closest('.channel-item'));
+            });
+        }
+        
+        async function analyze() {
+            if (selectedChannels.length === 0) {
+                alert('Выберите хотя бы один канал');
+                return;
+            }
+            
+            const hours = parseInt(document.getElementById('hours').value);
+            const btn = document.getElementById('analyze-btn');
+            const resultsContainer = document.getElementById('results-container');
+            
+            btn.disabled = true;
+            btn.textContent = 'Анализ...';
+            
+            document.getElementById('step-channels').classList.add('hidden');
+            document.getElementById('step-results').classList.remove('hidden');
+            
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Анализ постов и группировка по темам...
+                </div>
+            `;
+            
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        channels: selectedChannels.map(c => c.id),
+                        hours: hours
+                    }),
+                    params: { phone: currentPhone }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.topics) {
+                    displayResults(data.topics);
+                } else {
+                    resultsContainer.innerHTML = `<div class="error-message">${data.detail || data.message || 'Ошибка анализа'}</div>`;
+                }
+            } catch (e) {
+                resultsContainer.innerHTML = `<div class="error-message">Ошибка: ${e.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Анализировать';
+            }
+        }
+        
+        function displayResults(topics) {
+            const container = document.getElementById('results-container');
+            
+            if (!topics || topics.length === 0) {
+                container.innerHTML = '<div class="loading">Нет данных для отображения</div>';
+                return;
+            }
+            
+            container.innerHTML = topics.map((topic, topicIndex) => `
+                <div class="topic-card" onclick="toggleTopic(${topicIndex})">
+                    <div class="topic-header">
+                        <div class="topic-name">📌 ${escapeHtml(topic.name)}</div>
+                        <div class="topic-score">Hype: ${topic.avg_hype_score?.toFixed(4) || '0.0000'}</div>
+                    </div>
+                    <div id="topic-${topicIndex}-posts" class="topic-posts hidden">
+                        <p style="margin-bottom: 15px; color: #666;">${escapeHtml(topic.description || 'Описание темы')}</p>
+                        ${topic.posts && topic.posts.length > 0 ? topic.posts.map(post => `
+                            <div class="post-item">
+                                <div class="post-meta">
+                                    <span>📢 ${escapeHtml(post.channel || 'Unknown')}</span>
+                                    <span>👁️ ${post.views || 0} | Hype: ${post.hype_score?.toFixed(4) || '0.0000'}</span>
+                                </div>
+                                <div class="post-text">${escapeHtml(post.text)}</div>
+                            </div>
+                        `).join('') : '<div class="loading">Нет постов в этой теме</div>'}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function toggleTopic(index) {
+            const postsDiv = document.getElementById(`topic-${index}-posts`);
+            postsDiv.classList.toggle('hidden');
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Allow Enter key to submit
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('phone').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendCode();
+            });
+            document.getElementById('code').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') verifyCode();
+            });
+        });
+    </script>
+</body>
+</html>
